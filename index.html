@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="EnviroAir — Sistem Monitoring Kualitas Udara Real-Time berbasis IoT, ESP32 dan sensor MQ135" />
+  <title>EnviroAir — Monitoring Kualitas Udara IoT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    :root {
+      /* ── STATUS ZONE COLORS ── */
+      --safe-bg: #e8f0e6;
+      --safe-border: #a8c4a2;
+      --safe-text: #2d5a27;
+      --warn-bg: #f5f0e8;
+      --warn-border: #c8a96e;
+      --warn-text: #7a5a1e;
+      --danger-bg: #f0e8e6;
+      --danger-border: #c4a0a0;
+      --danger-text: #7a2d2d;
+
+      /* ── EARTH TONE PALETTE ── */
+      --navy:  #F5EFE6;          /* Putih Gading Hangat — teks besar utama */
+      --navy2: #4A5E42;          /* Hijau Sage Gelap — background navbar/footer */
+      --navy3: #C8D8C2;          /* Hijau Mint Lembut — sub-teks */
+      --slate: #D8E4D0;          /* Teks label form */
+      --slate2: #B8CCAE;         /* Teks deskripsi / sub */
+      --muted: #8FA886;          /* Teks muted */
+      --surface: #5C7A52;        /* Background Dasar Web — Hijau Sage Spektakuler */
+      --card: #4A6445;           /* Background Card/Kotak — Hijau Lebih Gelap */
+      --border: #6B8C60;         /* Border halus */
+      --accent: #8B9D6A;         /* Aksen Hijau Olive Lembut */
+      --accent2: #2C3D22;        /* Tombol — Hijau Olive Tua */
+      --accent-hover: #3A5030;   /* Tombol hover */
+
+      --font: 'Plus Jakarta Sans', sans-serif;
+      --mono: 'Space Mono', monospace;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 1px 3px rgba(0,0,0,.18), 0 4px 16px rgba(0,0,0,.12);
+      --shadow-md: 0 4px 20px rgba(0,0,0,.22), 0 1px 4px rgba(0,0,0,.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      background: var(--surface);
+      color: var(--navy);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── NAVBAR ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(44, 61, 34, 0.93);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(107,140,96,.4);
+      padding: 0 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+
+    .nav-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 18px; color: var(--navy);
+      text-decoration: none;
+    }
+
+    .nav-logo-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--accent2);
+      display: flex; align-items: center; justify-content: center;
+      transition: background .4s;
+      border: 1px solid rgba(139,157,106,.3);
+    }
+
+    .nav-logo-icon svg { width: 20px; height: 20px; fill: var(--navy); }
+
+    .nav-links { display: flex; align-items: center; gap: 2rem; }
+
+    .nav-links a {
+      color: var(--slate2); font-size: 14px; font-weight: 500;
+      text-decoration: none; transition: color .2s;
+    }
+
+    .nav-links a:hover { color: var(--navy); }
+
+    .nav-status {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 999px;
+      background: var(--safe-bg); border: 1px solid var(--safe-border);
+      font-size: 12px; font-weight: 600; color: var(--safe-text);
+      transition: all .5s;
+    }
+
+    .nav-status-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #5aad4e;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ── HERO ── */
+    #hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 6rem 2rem 4rem;
+      position: relative; overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse 60% 50% at 70% 40%, rgba(139,157,106,.12) 0%, transparent 70%),
+                  radial-gradient(ellipse 40% 60% at 20% 80%, rgba(92,122,82,.18) 0%, transparent 70%);
+    }
+
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(44,61,34,.5); border: 1px solid rgba(139,157,106,.4);
+      color: var(--navy3); padding: 5px 14px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; letter-spacing: .5px;
+      text-transform: uppercase; margin-bottom: 1.5rem; width: fit-content;
+    }
+
+    .hero-title {
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      font-weight: 800; line-height: 1.15;
+      color: var(--navy); margin-bottom: 1.25rem;
+      max-width: 700px;
+    }
+
+    .hero-title span { color: var(--navy3); }
+
+    .hero-desc {
+      font-size: 17px; color: var(--slate2); max-width: 560px;
+      margin-bottom: 2.5rem; line-height: 1.75;
+    }
+
+    .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 3.5rem; }
+
+    .btn-primary {
+      background: var(--accent2); color: var(--navy);
+      padding: 12px 24px; border-radius: var(--radius-sm);
+      font-family: var(--font); font-size: 14px; font-weight: 700;
+      border: 1px solid rgba(139,157,106,.3); cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: background .2s, transform .1s;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+
+    .btn-outline {
+      background: rgba(44,61,34,.4); color: var(--navy);
+      padding: 12px 24px; border-radius: var(--radius-sm);
+      font-family: var(--font); font-size: 14px; font-weight: 600;
+      border: 1.5px solid rgba(139,157,106,.5); cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: border-color .2s, background .2s;
+    }
+
+    .btn-outline:hover { border-color: var(--navy3); background: rgba(44,61,34,.6); }
+
+    .hero-stats { display: flex; gap: 2.5rem; flex-wrap: wrap; }
+    .hero-stat { }
+    .hero-stat-val {
+      font-family: var(--mono); font-size: 26px; font-weight: 700;
+      color: var(--navy);
+    }
+    .hero-stat-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+    /* ── LIVE TICKER ── */
+    .ticker-bar {
+      background: var(--accent2);
+      padding: 10px 2rem;
+      display: flex; align-items: center; gap: 1.5rem; overflow: hidden;
+      border-top: 1px solid rgba(139,157,106,.2);
+      border-bottom: 1px solid rgba(139,157,106,.2);
+    }
+
+    .ticker-label {
+      font-family: var(--mono); font-size: 11px; font-weight: 700;
+      color: var(--navy3); white-space: nowrap; letter-spacing: 1px;
+    }
+
+    .ticker-items {
+      display: flex; gap: 2rem; animation: ticker 20s linear infinite;
+      white-space: nowrap;
+    }
+
+    @keyframes ticker { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
+    .ticker-item {
+      font-family: var(--mono); font-size: 12px; color: rgba(200,216,194,.65);
+    }
+
+    .ticker-item span { font-weight: 700; color: var(--navy); }
+
+    /* ── SECTION ── */
+    section { padding: 5rem 2rem; }
+
+    .section-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--navy3);
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 800; color: var(--navy);
+      margin-bottom: .75rem;
+    }
+
+    .section-desc { font-size: 15px; color: var(--slate2); max-width: 520px; line-height: 1.75; }
+
+    /* ── LIVE MONITOR ── */
+    #monitoring {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .monitor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-top: 2.5rem;
+    }
+
+    @media (max-width: 768px) { .monitor-grid { grid-template-columns: 1fr; } }
+
+    .monitor-hero-card {
+      background: var(--safe-bg);
+      border: 1.5px solid var(--safe-border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      grid-column: 1 / -1;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 1.5rem;
+      transition: background .5s, border-color .5s;
+    }
+
+    .mhc-label { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #6b7c65; margin-bottom: 4px; }
+    .mhc-ppm {
+      font-family: var(--mono); font-size: 80px; font-weight: 700;
+      line-height: 1; color: var(--safe-text);
+      transition: color .5s;
+    }
+    .mhc-unit { font-size: 22px; font-weight: 400; color: #7a9170; }
+
+    .status-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 18px; border-radius: 999px;
+      font-size: 15px; font-weight: 700;
+      margin-top: 12px; transition: all .5s;
+    }
+
+    .mhc-right { min-width: 200px; }
+    .scale-title { font-size: 12px; font-weight: 600; color: #6b7c65; margin-bottom: 10px; letter-spacing: .5px; }
+
+    .scale-zones {
+      display: flex; border-radius: 999px; overflow: hidden; height: 12px; margin-bottom: 6px;
+    }
+
+    .sz-safe  { flex: 50; background: #5aad4e; }
+    .sz-warn  { flex: 50; background: #c8943a; }
+    .sz-danger{ flex: 100; background: #c45c5c; }
+
+    .needle-track { position: relative; height: 16px; margin-bottom: 4px; }
+    .needle-pin {
+      position: absolute; transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-bottom: 10px solid var(--accent2);
+      top: 0; transition: left .8s cubic-bezier(.4,0,.2,1);
+    }
+
+    .scale-nums {
+      display: flex; justify-content: space-between;
+      font-family: var(--mono); font-size: 10px; color: #7a9170;
+    }
+
+    .zone-names { display: flex; margin-top: 4px; font-size: 10px; font-weight: 700; }
+    .zn-safe   { flex: 50; color: #2d5a27; }
+    .zn-warn   { flex: 50; color: #7a5a1e; }
+    .zn-danger { flex: 100; color: #7a2d2d; }
+
+    .mini-cards {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;
+    }
+
+    .mini-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 1rem 1.25rem;
+    }
+
+    .mc-icon { font-size: 20px; margin-bottom: 6px; }
+    .mc-label { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .6px; }
+    .mc-val { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--navy); }
+    .mc-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .chart-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.5rem;
+      grid-column: 1 / -1;
+    }
+
+    .chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: .5rem; }
+    .chart-title { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .chart-legend { display: flex; gap: 1rem; }
+    .cl-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--slate2); }
+    .cl-sq { width: 10px; height: 10px; border-radius: 2px; }
+
+    .alert-banner {
+      display: none; align-items: center; gap: 12px;
+      padding: 12px 18px; border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 600; margin-bottom: 1rem;
+      border: 1.5px solid;
+    }
+
+    .alert-banner.show { display: flex; }
+    .ab-danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+    .ab-warn   { background: var(--warn-bg);   border-color: var(--warn-border);   color: var(--warn-text); }
+
+    /* ── INFORMASI ── */
+    #informasi { background: var(--surface); }
+
+    .info-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem; margin-top: 2.5rem;
+    }
+
+    .info-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.75rem;
+      box-shadow: var(--shadow);
+    }
+
+    .info-card-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; margin-bottom: 1rem;
+    }
+
+    .info-card h3 { font-size: 16px; font-weight: 700; margin-bottom: .5rem; color: var(--navy); }
+    .info-card p  { font-size: 14px; color: var(--slate2); line-height: 1.7; margin-bottom: 1rem; }
+
+    .zone-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .zp { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .zp-safe   { background: var(--safe-bg);   color: var(--safe-text);   border: 1px solid var(--safe-border); }
+    .zp-warn   { background: var(--warn-bg);   color: var(--warn-text);   border: 1px solid var(--warn-border); }
+    .zp-danger { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border); }
+
+    .level-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem; margin-top: 2.5rem;
+    }
+
+    .level-card { border-radius: var(--radius); padding: 1.5rem; border: 1.5px solid; }
+    .level-card h3 { font-size: 15px; font-weight: 700; margin-bottom: .75rem; }
+    .level-card ul { list-style: none; padding: 0; }
+    .level-card ul li {
+      font-size: 13px; padding: 4px 0; color: #4a3c2a;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .level-card ul li:last-child { border-bottom: none; }
+    .level-card .verdict {
+      margin-top: 12px; padding: 8px 12px;
+      border-radius: 8px; font-size: 12px; font-weight: 600;
+    }
+
+    /* ── INPUT ── */
+    #input-data {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .input-layout {
+      display: grid; grid-template-columns: 1.2fr 1fr;
+      gap: 2rem; margin-top: 2.5rem; align-items: start;
+    }
+
+    @media (max-width: 900px) { .input-layout { grid-template-columns: 1fr; } }
+
+    .form-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 2rem;
+      box-shadow: var(--shadow);
+    }
+
+    .form-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 1.5rem; color: var(--navy); }
+
+    .form-group { margin-bottom: 1.25rem; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--slate); margin-bottom: 6px; }
+
+    .form-group input, .form-group select {
+      width: 100%; padding: 10px 14px;
+      border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      font-family: var(--font); font-size: 14px; color: var(--navy);
+      background: var(--card); outline: none;
+      transition: border-color .2s;
+    }
+
+    .form-group input:focus, .form-group select:focus { border-color: var(--navy3); }
+
+    /* Override date/time input text color */
+    .form-group input[type="date"],
+    .form-group input[type="time"] { color-scheme: dark; }
+
+    .slider-group { margin-bottom: 1.25rem; }
+    .slider-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .slider-header label { font-size: 13px; font-weight: 600; color: var(--slate); }
+    .slider-val { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--navy3); min-width: 70px; text-align: right; }
+
+    input[type=range] { width: 100%; height: 6px; accent-color: var(--accent2); cursor: pointer; }
+    .slider-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    .btn-submit {
+      width: 100%; padding: 13px;
+      background: var(--accent2); color: var(--navy);
+      border: 1px solid rgba(139,157,106,.3); border-radius: var(--radius-sm);
+      font-family: var(--font); font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: background .2s, transform .1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+
+    .btn-submit:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-submit:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    .preview-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.5rem;
+      position: sticky; top: 80px;
+    }
+
+    .preview-card h3 { font-size: 14px; font-weight: 700; color: var(--muted); margin-bottom: 1.25rem; text-transform: uppercase; letter-spacing: .6px; }
+
+    .preview-ppm { font-family: var(--mono); font-size: 56px; font-weight: 700; line-height: 1; transition: color .3s; margin-bottom: 8px; }
+
+    .preview-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; margin-bottom: 1rem;
+      transition: all .3s;
+    }
+
+    .preview-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .preview-row:last-child { border-bottom: none; }
+    .pr-label { color: var(--slate2); }
+    .pr-val { font-weight: 600; color: var(--navy); font-family: var(--mono); }
+
+    /* ── RIWAYAT ── */
+    #riwayat { background: var(--surface); }
+
+    .stats-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 1rem; margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .6px; }
+    .stat-val { font-family: var(--mono); font-size: 28px; font-weight: 700; color: var(--navy); margin-top: 2px; }
+    .stat-sub { font-size: 12px; margin-top: 2px; font-weight: 500; }
+
+    .table-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1rem; flex-wrap: wrap; gap: .75rem;
+    }
+
+    .filter-group { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+    .filter-btn {
+      padding: 6px 14px; border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--card); color: var(--slate2);
+      font-family: var(--font); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all .2s;
+    }
+
+    .filter-btn:hover, .filter-btn.active { border-color: var(--navy3); color: var(--navy); background: rgba(44,61,34,.5); }
+
+    .btn-refresh {
+      padding: 8px 16px; border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border); background: var(--card);
+      font-family: var(--font); font-size: 13px; font-weight: 600;
+      color: var(--slate); cursor: pointer; transition: all .2s;
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    .btn-refresh:hover { border-color: var(--navy3); color: var(--navy); }
+
+    .table-wrap {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: var(--accent2); }
+    thead th {
+      padding: 12px 16px; font-size: 12px; font-weight: 700;
+      color: var(--navy3); text-align: left; text-transform: uppercase;
+      letter-spacing: .6px; border-bottom: 1px solid rgba(107,140,96,.3);
+    }
+
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface); }
+    tbody td { padding: 12px 16px; font-size: 13px; color: var(--navy); }
+
+    .td-ppm { font-family: var(--mono); font-weight: 700; font-size: 15px; }
+    .badge { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-safe   { background: var(--safe-bg);   color: var(--safe-text);   border: 1px solid var(--safe-border); }
+    .badge-warn   { background: var(--warn-bg);   color: var(--warn-text);   border: 1px solid var(--warn-border); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border); }
+
+    .btn-del {
+      padding: 4px 10px; border-radius: 6px;
+      border: 1px solid var(--danger-border); background: var(--danger-bg);
+      color: var(--danger-text); font-family: var(--font); font-size: 11px;
+      font-weight: 600; cursor: pointer; transition: all .2s;
+    }
+
+    .btn-del:hover { opacity: .7; }
+
+    .empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); }
+    .empty-state svg { width: 48px; height: 48px; opacity: .3; margin-bottom: 1rem; }
+    .empty-state p { font-size: 14px; }
+
+    /* ── FIREBASE SETUP ── */
+    #setup { background: var(--accent2); }
+
+    .setup-inner { max-width: 700px; }
+    .setup-title { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800; color: var(--navy); margin-bottom: .75rem; }
+    .setup-desc { font-size: 15px; color: var(--slate2); margin-bottom: 2rem; line-height: 1.75; }
+
+    .steps { counter-reset: step; }
+    .step { display: flex; gap: 1.25rem; margin-bottom: 1.75rem; align-items: flex-start; }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--surface); color: var(--navy);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 14px;
+      border: 1px solid rgba(139,157,106,.4);
+    }
+
+    .step-body h4 { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+    .step-body p  { font-size: 13px; color: var(--slate2); line-height: 1.7; }
+
+    .code-block {
+      background: rgba(0,0,0,.25); border: 1px solid rgba(139,157,106,.25);
+      border-radius: var(--radius-sm); padding: 14px 16px;
+      font-family: var(--mono); font-size: 12px; color: var(--navy3);
+      margin-top: 10px; overflow-x: auto; white-space: pre;
+      line-height: 1.8;
+    }
+
+    .code-block .ck { color: #c8d8a0; }
+    .code-block .cv { color: #a0d0b0; }
+    .code-block .cs { color: #e8d890; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--accent2);
+      border-top: 1px solid rgba(139,157,106,.2);
+      padding: 3rem 2rem 2rem;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 2rem; flex-wrap: wrap;
+    }
+
+    .footer-brand { max-width: 300px; }
+    .footer-logo { font-size: 20px; font-weight: 800; color: var(--navy); margin-bottom: .5rem; }
+    .footer-desc { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+    .footer-links h4 { font-size: 13px; font-weight: 700; color: var(--slate2); margin-bottom: .75rem; text-transform: uppercase; letter-spacing: .6px; }
+    .footer-links ul { list-style: none; }
+    .footer-links ul li { margin-bottom: .4rem; }
+    .footer-links ul li a { font-size: 13px; color: var(--muted); text-decoration: none; transition: color .2s; }
+    .footer-links ul li a:hover { color: var(--navy); }
+
+    .footer-bottom {
+      background: var(--accent2);
+      border-top: 1px solid rgba(139,157,106,.15);
+      padding: 1.5rem 2rem 1rem;
+      text-align: center; font-size: 12px; color: var(--muted);
+    }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(22,32,18,.75); z-index: 999;
+      align-items: center; justify-content: center; padding: 1rem;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 2rem;
+      max-width: 460px; width: 100%; box-shadow: var(--shadow-md);
+    }
+
+    .modal h3 { font-size: 17px; font-weight: 700; margin-bottom: .5rem; color: var(--navy); }
+    .modal p { font-size: 14px; color: var(--slate2); margin-bottom: 1.5rem; }
+    .modal-btns { display: flex; gap: .75rem; justify-content: flex-end; }
+
+    .btn-cancel {
+      padding: 9px 18px; border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border); background: transparent;
+      font-family: var(--font); font-size: 14px; font-weight: 600;
+      color: var(--slate); cursor: pointer;
+    }
+
+    .btn-confirm-del {
+      padding: 9px 18px; border-radius: var(--radius-sm);
+      border: none; background: #8b3a3a; color: var(--navy);
+      font-family: var(--font); font-size: 14px; font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: var(--accent2); color: var(--navy);
+      border: 1px solid var(--border);
+      padding: 12px 20px; border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 600;
+      box-shadow: var(--shadow-md);
+      transform: translateY(100px); opacity: 0;
+      transition: all .3s cubic-bezier(.4,0,.2,1);
+      z-index: 9999; display: flex; align-items: center; gap: 10px;
+    }
+
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .hero-stats { gap: 1.5rem; }
+      .mini-cards { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="nav-logo">
+    <div class="nav-logo-icon" id="navIcon">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/><path d="M12 2a10 10 0 00-7.07 17.07C6.26 17.5 9 14.5 9 11c0-1.1.9-2 2-2s2 .9 2 2c0 3.5 2.74 6.5 4.07 8.07A10 10 0 0012 2z"/></svg>
+    </div>
+    EnviroAir
+  </a>
+  <div class="nav-links">
+    <a href="#monitoring">Monitoring</a>
+    <a href="#informasi">Informasi</a>
+    <a href="#input-data">Input Data</a>
+    <a href="#riwayat">Riwayat</a>
+    <a href="#setup">Firebase Setup</a>
+  </div>
+  <div class="nav-status" id="navStatus">
+    <div class="nav-status-dot" id="navDot"></div>
+    <span id="navStatusText">Aman</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-tag">
+    <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>
+    IoT Air Quality Monitor · ESP32 + MQ135
+  </div>
+  <h1 class="hero-title">Pantau Kualitas Udara<br><span>Secara Real-Time</span></h1>
+  <p class="hero-desc">
+    Platform monitoring udara berbasis IoT menggunakan sensor MQ135 dan ESP32.
+    Data kadar gas terkirim otomatis dan terpantau langsung dari mana saja.
+  </p>
+  <div class="hero-btns">
+    <a href="#monitoring" class="btn-primary">
+      <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      Lihat Monitoring
+    </a>
+    <a href="#input-data" class="btn-outline">
+      Input Data Manual
+    </a>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="hero-stat-val" id="heroStatPpm">-- ppm</div>
+      <div class="hero-stat-label">Kadar Gas Terkini</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-val" id="heroStatStatus">--</div>
+      <div class="hero-stat-label">Status Udara</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-val" id="heroStatCount">0</div>
+      <div class="hero-stat-label">Total Pengukuran</div>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-bar">
+  <span class="ticker-label">LIVE</span>
+  <div class="ticker-items" id="tickerItems">
+    <span class="ticker-item">CO₂/Gas <span id="t1">-- ppm</span></span>
+    <span class="ticker-item">Status <span id="t2">--</span></span>
+    <span class="ticker-item">Suhu <span id="t3">-- °C</span></span>
+    <span class="ticker-item">Kelembaban <span id="t4">-- %</span></span>
+    <span class="ticker-item">Maks Hari Ini <span id="t5">-- ppm</span></span>
+    <span class="ticker-item">Total Data <span id="t6">0</span></span>
+    <span class="ticker-item">CO₂/Gas <span id="t1b">-- ppm</span></span>
+    <span class="ticker-item">Status <span id="t2b">--</span></span>
+    <span class="ticker-item">Suhu <span id="t3b">-- °C</span></span>
+    <span class="ticker-item">Kelembaban <span id="t4b">-- %</span></span>
+    <span class="ticker-item">Maks Hari Ini <span id="t5b">-- ppm</span></span>
+    <span class="ticker-item">Total Data <span id="t6b">0</span></span>
+  </div>
+</div>
+
+<!-- MONITORING -->
+<section id="monitoring">
+  <div class="section-tag">
+    <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>
+    Live Monitor
+  </div>
+  <h2 class="section-title">Data Sensor Real-Time</h2>
+  <p class="section-desc">Pembacaan langsung dari sensor MQ135 via ESP32. Diperbarui otomatis setiap 3 detik.</p>
+
+  <div class="alert-banner ab-danger" id="abDanger">
+    ⛔ Bahaya! Kadar gas &gt;100 ppm — Segera ventilasi dan hindari area ini!
+  </div>
+  <div class="alert-banner ab-warn" id="abWarn">
+    ⚠️ Waspada! Kadar gas 51–100 ppm — Perhatikan sirkulasi udara Anda.
+  </div>
+
+  <div class="monitor-grid">
+    <!-- Hero PPM -->
+    <div class="monitor-hero-card" id="heroCard">
+      <div class="mhc-left">
+        <div class="mhc-label">Kadar Gas Terdeteksi (MQ135)</div>
+        <div class="mhc-ppm" id="livePpm">-- <span class="mhc-unit">ppm</span></div>
+        <div class="status-chip" id="liveChip" style="background:var(--safe-bg);color:var(--safe-text);">
+          ✅ Aman
+        </div>
+      </div>
+      <div class="mhc-right">
+        <div class="scale-title">Posisi pada Skala</div>
+        <div class="needle-track">
+          <div class="needle-pin" id="needlePin" style="left:0%"></div>
+        </div>
+        <div class="scale-zones">
+          <div class="sz-safe"></div>
+          <div class="sz-warn"></div>
+          <div class="sz-danger"></div>
+        </div>
+        <div class="scale-nums">
+          <span>0</span><span>50</span><span>100</span><span>150+</span>
+        </div>
+        <div class="zone-names">
+          <div class="zn-safe">Aman</div>
+          <div class="zn-warn">Waspada</div>
+          <div class="zn-danger">Bahaya</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mini cards -->
+    <div class="mini-cards">
+      <div class="mini-card">
+        <div class="mc-icon">🌡️</div>
+        <div class="mc-label">Suhu</div>
+        <div class="mc-val" id="mcTemp">-- <small style="font-size:12px;font-weight:400;color:var(--muted);">°C</small></div>
+        <div class="mc-sub" id="mcTempNote">–</div>
+      </div>
+      <div class="mini-card">
+        <div class="mc-icon">💧</div>
+        <div class="mc-label">Kelembaban</div>
+        <div class="mc-val" id="mcHum">-- <small style="font-size:12px;font-weight:400;color:var(--muted);">%</small></div>
+        <div class="mc-sub" id="mcHumNote">–</div>
+      </div>
+      <div class="mini-card">
+        <div class="mc-icon">📈</div>
+        <div class="mc-label">Maks Hari Ini</div>
+        <div class="mc-val" id="mcMax">-- <small style="font-size:12px;font-weight:400;color:var(--muted);">ppm</small></div>
+        <div class="mc-sub" id="mcMaxNote">–</div>
+      </div>
+      <div class="mini-card">
+        <div class="mc-icon">⚡</div>
+        <div class="mc-label">ADC ESP32</div>
+        <div class="mc-val" id="mcAdc">--</div>
+        <div class="mc-sub" id="mcVolt">-- V</div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Tren Pembacaan Gas (40 data terakhir)</span>
+        <div class="chart-legend">
+          <div class="cl-item"><div class="cl-sq" style="background:#5aad4e;"></div>Aman</div>
+          <div class="cl-item"><div class="cl-sq" style="background:#c8943a;"></div>Waspada</div>
+          <div class="cl-item"><div class="cl-sq" style="background:#c45c5c;"></div>Bahaya</div>
+        </div>
+      </div>
+      <div style="position:relative;width:100%;height:200px;">
+        <canvas id="trendChart" role="img" aria-label="Grafik tren pembacaan gas MQ135">Tren pembacaan gas MQ135 dalam ppm.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <p class="section-desc" style="margin-top:1rem;font-size:12px;color:var(--muted);">
+    ⚠️ Mode demo aktif — data simulasi. Hubungkan Firebase + ESP32 untuk data nyata. <a href="#setup" style="color:var(--navy3);">Lihat panduan setup →</a>
+  </p>
+</section>
+
+<!-- INFORMASI -->
+<section id="informasi">
+  <div class="section-tag">📋 Panduan</div>
+  <h2 class="section-title">Memahami Kualitas Udara</h2>
+  <p class="section-desc">Parameter yang dipantau sensor MQ135 dan arti dari setiap nilai pembacaan.</p>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-card-icon" style="background:rgba(92,122,82,.3);">💨</div>
+      <h3>Gas CO₂ &amp; VOC (MQ135)</h3>
+      <p>Sensor MQ135 mendeteksi kadar gas karbon dioksida, amonia, alkohol, dan senyawa organik volatil (VOC). Nilai tinggi menandakan udara terpolusi.</p>
+      <div class="zone-pills">
+        <span class="zp zp-safe">0–50 ppm: Aman</span>
+        <span class="zp zp-warn">51–100 ppm: Waspada</span>
+        <span class="zp zp-danger">&gt;100 ppm: Bahaya</span>
+      </div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-icon" style="background:rgba(200,148,58,.2);">🌡️</div>
+      <h3>Suhu Udara</h3>
+      <p>Suhu mempengaruhi sensitivitas sensor MQ135. Suhu ideal untuk pengukuran akurat adalah 20–30°C. Di luar rentang ini, perlu kalibrasi ulang.</p>
+      <div class="zone-pills">
+        <span class="zp zp-safe">20–30°C: Ideal</span>
+        <span class="zp zp-warn">31–40°C: Panas</span>
+        <span class="zp zp-danger">&lt;10°C / &gt;40°C: Ekstrem</span>
+      </div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-icon" style="background:rgba(74,140,180,.2);">💧</div>
+      <h3>Kelembaban Udara</h3>
+      <p>Kelembaban tinggi dapat meningkatkan sensitivitas sensor secara tidak proporsional. Kondisi ideal kelembaban untuk sensor MQ135 adalah 35–65%.</p>
+      <div class="zone-pills">
+        <span class="zp zp-safe">35–65%: Ideal</span>
+        <span class="zp zp-warn">66–80%: Tinggi</span>
+        <span class="zp zp-danger">&gt;80%: Sangat Lembab</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:3rem;">
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:1.25rem;color:var(--navy);">Tingkat Bahaya Gas</h3>
+    <div class="level-grid">
+      <div class="level-card" style="background:var(--safe-bg);border-color:var(--safe-border);">
+        <h3 style="color:var(--safe-text);">✅ Aman (0–50 ppm)</h3>
+        <ul>
+          <li>🟢 Kualitas udara sangat baik</li>
+          <li>🟢 Tidak ada risiko kesehatan</li>
+          <li>🟢 Cocok untuk aktivitas dalam ruangan</li>
+          <li>🟢 Ventilasi normal sudah cukup</li>
+        </ul>
+        <div class="verdict" style="background:var(--safe-bg);color:var(--safe-text);border:1px solid var(--safe-border);">
+          ✔️ Udara bersih — tidak perlu tindakan
+        </div>
+      </div>
+      <div class="level-card" style="background:var(--warn-bg);border-color:var(--warn-border);">
+        <h3 style="color:var(--warn-text);">⚠️ Waspada (51–100 ppm)</h3>
+        <ul>
+          <li>🟡 Kualitas udara mulai menurun</li>
+          <li>🟡 Tidak nyaman bagi kelompok sensitif</li>
+          <li>🟡 Buka jendela / tingkatkan ventilasi</li>
+          <li>🟡 Monitor secara berkala</li>
+        </ul>
+        <div class="verdict" style="background:var(--warn-bg);color:var(--warn-text);border:1px solid var(--warn-border);">
+          ⚠️ Perlu perhatian — perbaiki sirkulasi
+        </div>
+      </div>
+      <div class="level-card" style="background:var(--danger-bg);border-color:var(--danger-border);">
+        <h3 style="color:var(--danger-text);">⛔ Bahaya (&gt;100 ppm)</h3>
+        <ul>
+          <li>🔴 Kualitas udara sangat buruk</li>
+          <li>🔴 Berbahaya bagi semua orang</li>
+          <li>🔴 Segera ventilasi / evakuasi</li>
+          <li>🔴 Cari sumber polutan</li>
+        </ul>
+        <div class="verdict" style="background:var(--danger-bg);color:var(--danger-text);border:1px solid var(--danger-border);">
+          ⛔ Bahaya! Tindakan segera diperlukan
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INPUT DATA -->
+<section id="input-data">
+  <div class="section-tag">✏️ Input</div>
+  <h2 class="section-title">Input Data Pengukuran</h2>
+  <p class="section-desc">Catat hasil pengukuran manual. Data tersimpan ke Firebase Realtime Database secara langsung.</p>
+
+  <div class="input-layout">
+    <div class="form-card">
+      <h3>📋 Form Pengukuran</h3>
+      <div class="form-group">
+        <label>Lokasi Pengukuran *</label>
+        <input type="text" id="fLokasi" placeholder="Contoh: Ruang Lab, Kamar Tidur, Dapur…" />
+      </div>
+      <div class="form-group">
+        <label>Tanggal *</label>
+        <input type="date" id="fTanggal" />
+      </div>
+      <div class="form-group">
+        <label>Waktu</label>
+        <input type="time" id="fWaktu" />
+      </div>
+      <div class="slider-group">
+        <div class="slider-header">
+          <label>Kadar Gas (PPM)</label>
+          <span class="slider-val" id="svPpm">50 ppm</span>
+        </div>
+        <input type="range" id="slPpm" min="0" max="200" step="1" value="50" />
+        <div class="slider-labels"><span>0 (Bersih)</span><span>50 (Batas Aman)</span><span>100 (Bahaya)</span><span>200+</span></div>
+      </div>
+      <div class="slider-group">
+        <div class="slider-header">
+          <label>Suhu Udara</label>
+          <span class="slider-val" id="svTemp">25 °C</span>
+        </div>
+        <input type="range" id="slTemp" min="0" max="60" step="1" value="25" />
+        <div class="slider-labels"><span>0°C</span><span>30°C</span><span>60°C</span></div>
+      </div>
+      <div class="slider-group">
+        <div class="slider-header">
+          <label>Kelembaban Udara</label>
+          <span class="slider-val" id="svHum">50 %</span>
+        </div>
+        <input type="range" id="slHum" min="0" max="100" step="1" value="50" />
+        <div class="slider-labels"><span>0% (Kering)</span><span>50%</span><span>100%</span></div>
+      </div>
+      <button class="btn-submit" id="btnSubmit" onclick="submitData()">
+        💾 Simpan Data Pengukuran
+      </button>
+    </div>
+
+    <div class="preview-card">
+      <h3>Preview Data</h3>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:.75rem;text-transform:uppercase;letter-spacing:.5px;">Kadar Gas</div>
+      <div class="preview-ppm" id="pvPpm" style="color:var(--safe-text);">50 ppm</div>
+      <div class="preview-chip" id="pvChip" style="background:var(--safe-bg);color:var(--safe-text);">✅ Aman</div>
+      <div class="preview-rows">
+        <div class="preview-row">
+          <span class="pr-label">Lokasi</span>
+          <span class="pr-val" id="pvLokasi">—</span>
+        </div>
+        <div class="preview-row">
+          <span class="pr-label">Tanggal</span>
+          <span class="pr-val" id="pvTanggal">—</span>
+        </div>
+        <div class="preview-row">
+          <span class="pr-label">Waktu</span>
+          <span class="pr-val" id="pvWaktu">—</span>
+        </div>
+        <div class="preview-row">
+          <span class="pr-label">Suhu</span>
+          <span class="pr-val" id="pvTemp">25 °C</span>
+        </div>
+        <div class="preview-row">
+          <span class="pr-label">Kelembaban</span>
+          <span class="pr-val" id="pvHum">50 %</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RIWAYAT -->
+<section id="riwayat">
+  <div class="section-tag">📊 Data</div>
+  <h2 class="section-title">Riwayat Pengukuran</h2>
+  <p class="section-desc">Semua data pengukuran tersimpan. Filter berdasarkan status kualitas udara.</p>
+
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card">
+      <div class="stat-label">Total Data</div>
+      <div class="stat-val" id="stTotal">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Aman</div>
+      <div class="stat-val" id="stSafe" style="color:var(--safe-text);">0</div>
+      <div class="stat-sub" style="color:var(--safe-text);">0–50 ppm</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Waspada</div>
+      <div class="stat-val" id="stWarn" style="color:var(--warn-text);">0</div>
+      <div class="stat-sub" style="color:var(--warn-text);">51–100 ppm</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Bahaya</div>
+      <div class="stat-val" id="stDanger" style="color:var(--danger-text);">0</div>
+      <div class="stat-sub" style="color:var(--danger-text);">&gt;100 ppm</div>
+    </div>
+  </div>
+
+  <div class="table-toolbar">
+    <div class="filter-group">
+      <button class="filter-btn active" onclick="filterTable('all', this)">Semua</button>
+      <button class="filter-btn" onclick="filterTable('Aman', this)" style="color:var(--safe-text);">✅ Aman</button>
+      <button class="filter-btn" onclick="filterTable('Waspada', this)" style="color:var(--warn-text);">⚠️ Waspada</button>
+      <button class="filter-btn" onclick="filterTable('Bahaya', this)" style="color:var(--danger-text);">⛔ Bahaya</button>
+    </div>
+    <div style="display:flex;gap:.5rem;">
+      <button class="btn-refresh" onclick="renderTable()">🔄 Refresh</button>
+      <button class="btn-refresh" onclick="exportCSV()" style="border-color:var(--navy3);color:var(--navy3);">⬇️ Export CSV</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Lokasi</th>
+          <th>Tanggal</th>
+          <th>Waktu</th>
+          <th>Kadar Gas</th>
+          <th>Suhu</th>
+          <th>Kelembaban</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr>
+          <td colspan="9">
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M9 17H7A5 5 0 017 7h2M15 7h2a5 5 0 010 10h-2M9 12h6"/>
+              </svg>
+              <p>Belum ada data. <a href="#input-data" style="color:var(--navy3);">Tambahkan pengukuran pertama →</a></p>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- FIREBASE SETUP -->
+<section id="setup">
+  <div class="setup-inner">
+    <div class="section-tag" style="color:var(--navy3);background:rgba(92,122,82,.3);border:1px solid rgba(139,157,106,.3);">🔧 Panduan Firebase</div>
+    <h2 class="setup-title">Cara Menghubungkan Firebase</h2>
+    <p class="setup-desc">Ikuti langkah berikut untuk mengaktifkan penyimpanan data real-time menggunakan Firebase Realtime Database secara gratis.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h4>Buat Project Firebase</h4>
+          <p>Buka <a href="https://console.firebase.google.com" style="color:var(--navy3);">console.firebase.google.com</a> → klik "Add Project" → beri nama (misal: EnviroAir) → klik Continue hingga selesai.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h4>Aktifkan Realtime Database</h4>
+          <p>Di sidebar Firebase → Build → Realtime Database → Create Database → pilih lokasi (us-central1 atau asia-southeast1) → pilih "Test mode" untuk mulai.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h4>Salin Konfigurasi Firebase</h4>
+          <p>Project Settings (ikon gear) → Your apps → Web App → Register App → salin config object di bawah ini, lalu ganti nilai di file <code style="color:var(--navy3);">firebase-config.js</code>:</p>
+          <div class="code-block"><span class="ck">const</span> <span class="cv">firebaseConfig</span> = {
+<span class="cs">apiKey</span>: <span class="cv">"AIzaSyAYI_hTn5X-_pcpbdlRxnJ0OLzt4RAi0_E"</span>,
+<span class="cs">authDomain</span>: <span class="cv">"enviroair-dce39.firebaseapp.com"</span>,
+<span class="cs">databaseURL</span>: <span class="cv">"https://enviroair-dce39-default-rtdb.asia-southeast1.firebasedatabase.app"</span>,
+<span class="cs">projectId</span>: <span class="cv">"enviroair-dce39"</span>,
+<span class="cs">storageBucket</span>: <span class="cv">"enviroair-dce39.firebasestorage.app"</span>,
+<span class="cs">messagingSenderId</span>: <span class="cv">"318195337455"</span>,
+<span class="cs">appId</span>: <span class="cv">"1:318195337455:web:d8d820d76c93c80532b31a"</span>  
+};</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h4>Kode ESP32 Kirim Data via HTTP POST</h4>
+          <p>Upload kode ini ke ESP32 dengan Arduino IDE. Ganti <code style="color:var(--navy3);">SSID</code>, <code style="color:var(--navy3);">PASSWORD</code>, dan URL Firebase kamu.</p>
+          <div class="code-block"><span class="ck">#include</span> <span class="cv">&lt;WiFi.h&gt;</span>
+<span class="ck">#include</span> <span class="cv">&lt;HTTPClient.h&gt;</span>
+
+<span class="ck">const char*</span> ssid     = <span class="cs">"NAMA_WIFI"</span>;
+<span class="ck">const char*</span> password = <span class="cs">"PASSWORD_WIFI"</span>;
+<span class="ck">const char*</span> fbUrl    = <span class="cs">"https://enviroair-default-rtdb.firebaseio.com/sensor.json"</span>;
+
+<span class="ck">void</span> <span class="cv">setup</span>() {
+  Serial.begin(<span class="cv">115200</span>);
+  WiFi.begin(ssid, password);
+  <span class="ck">while</span> (WiFi.status() != WL_CONNECTED) delay(<span class="cv">500</span>);
+}
+
+<span class="ck">void</span> <span class="cv">loop</span>() {
+  <span class="ck">int</span> raw = analogRead(<span class="cv">34</span>); <span class="cs">// Pin MQ135</span>
+  <span class="ck">float</span> ppm  = raw * (<span class="cv">200.0</span> / <span class="cv">4095.0</span>);
+  <span class="ck">float</span> temp = <span class="cv">28.5</span>; <span class="cs">// Ganti dengan sensor DHT jika ada</span>
+  <span class="ck">float</span> hum  = <span class="cv">60.0</span>;
+
+  HTTPClient http;
+  http.begin(fbUrl);
+  http.addHeader(<span class="cs">"Content-Type"</span>, <span class="cs">"application/json"</span>);
+
+  String body = <span class="cs">"{"</span>;
+  body += <span class="cs">"\"ppm\":"</span>  + String(ppm, <span class="cv">1</span>) + <span class="cs">","</span>;
+  body += <span class="cs">"\"temp\":"</span> + String(temp,<span class="cv">1</span>) + <span class="cs">","</span>;
+  body += <span class="cs">"\"hum\":"</span>  + String(hum, <span class="cv">1</span>);
+  body += <span class="cs">"}"</span>;
+
+  http.PUT(body);
+  http.end();
+  delay(<span class="cv">5000</span>); <span class="cs">// Kirim tiap 5 detik</span>
+}</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <h4>Deploy ke Firebase Hosting (Opsional)</h4>
+          <p>Install Firebase CLI: <code style="color:var(--navy3);">npm install -g firebase-tools</code> → <code style="color:var(--navy3);">firebase login</code> → <code style="color:var(--navy3);">firebase init hosting</code> → <code style="color:var(--navy3);">firebase deploy</code>. Web kamu akan live di <code style="color:var(--navy3);">enviroair.web.app</code>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">
+    <div class="footer-logo">EnviroAir</div>
+    <p class="footer-desc">Sistem monitoring kualitas udara real-time berbasis IoT menggunakan ESP32 dan sensor MQ135. Data tersinkronisasi via Firebase.</p>
+  </div>
+  <div class="footer-links">
+    <h4>Navigasi</h4>
+    <ul>
+      <li><a href="#monitoring">Monitoring Real-Time</a></li>
+      <li><a href="#informasi">Informasi Gas</a></li>
+      <li><a href="#input-data">Input Data</a></li>
+      <li><a href="#riwayat">Riwayat Pengukuran</a></li>
+    </ul>
+  </div>
+  <div class="footer-links">
+    <h4>Sensor &amp; Hardware</h4>
+    <ul>
+      <li><a href="#setup">ESP32 Setup</a></li>
+      <li><a href="#setup">MQ135 Kalibrasi</a></li>
+      <li><a href="#setup">Firebase Config</a></li>
+      <li><a href="#setup">Arduino IDE Code</a></li>
+    </ul>
+  </div>
+</footer>
+<div class="footer-bottom">
+  © 2026 EnviroAir · Sistem Monitoring Kualitas Udara IoT · ESP32 + MQ135 + Firebase
+</div>
+
+<!-- MODAL HAPUS -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>⚠️ Konfirmasi Hapus</h3>
+    <p>Apakah kamu yakin ingin menghapus data pengukuran dari lokasi <strong id="modalLokasi">ini</strong>? Tindakan ini tidak dapat dibatalkan.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Batal</button>
+      <button class="btn-confirm-del" id="btnConfirmDel">Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-dot" id="toastDot"></div>
+  <span id="toastMsg">Data tersimpan!</span>
+</div>
+
+<script>
+/* ── STATE ── */
+let records = JSON.parse(localStorage.getItem('enviroair_data') || '[]');
+let activeFilter = 'all';
+let deleteId = null;
+let maxToday = 0;
+
+const SAFE = 50, WARN = 100;
+
+function getZone(ppm) {
+  if (ppm <= SAFE) return {
+    label: 'Aman', badge: 'badge-safe', chip: '✅ Aman',
+    chipBg: 'var(--safe-bg)', chipColor: 'var(--safe-text)',
+    navBg: 'var(--safe-bg)', navBorder: 'var(--safe-border)', navText: 'var(--safe-text)', navDot: '#5aad4e',
+    heroBg: 'var(--safe-bg)', heroBorder: '1.5px solid var(--safe-border)', iconBg: '#3a6b32'
+  };
+  if (ppm <= WARN) return {
+    label: 'Waspada', badge: 'badge-warn', chip: '⚠️ Waspada',
+    chipBg: 'var(--warn-bg)', chipColor: 'var(--warn-text)',
+    navBg: 'var(--warn-bg)', navBorder: 'var(--warn-border)', navText: 'var(--warn-text)', navDot: '#c8943a',
+    heroBg: 'var(--warn-bg)', heroBorder: '1.5px solid var(--warn-border)', iconBg: '#8a6020'
+  };
+  return {
+    label: 'Bahaya', badge: 'badge-danger', chip: '⛔ Bahaya',
+    chipBg: 'var(--danger-bg)', chipColor: 'var(--danger-text)',
+    navBg: 'var(--danger-bg)', navBorder: 'var(--danger-border)', navText: 'var(--danger-text)', navDot: '#c45c5c',
+    heroBg: 'var(--danger-bg)', heroBorder: '1.5px solid var(--danger-border)', iconBg: '#8b3a3a'
+  };
+}
+
+function needlePct(ppm) { return Math.min((ppm / 150) * 100, 100).toFixed(1); }
+
+/* ── FIREBASE CONFIG ── */
+const FB_URL = "https://enviroair-dce39-default-rtdb.asia-southeast1.firebasedatabase.app/sensor.json";
+
+const histLen = 40;
+let ppmHist = Array.from({length: histLen}, () => 0);
+let timeLabels = Array.from({length: histLen}, (_,i) => {
+  let d = new Date(Date.now() - (histLen-i)*5000);
+  return d.getMinutes() + ':' + String(d.getSeconds()).padStart(2,'0');
+});
+
+/* ── CHART ── */
+const ctx = document.getElementById('trendChart').getContext('2d');
+const trendChart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: timeLabels,
+    datasets: [{
+      data: ppmHist,
+      borderWidth: 2.5,
+      pointRadius: 3,
+      pointHoverRadius: 5,
+      tension: 0.4,
+      fill: false,
+      segment: {
+        borderColor: c => c.p1.parsed.y <= SAFE ? '#5aad4e' : c.p1.parsed.y <= WARN ? '#c8943a' : '#c45c5c'
+      },
+      pointBackgroundColor: c => c.parsed.y <= SAFE ? '#5aad4e' : c.parsed.y <= WARN ? '#c8943a' : '#c45c5c'
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => Math.round(c.parsed.y) + ' ppm — ' + getZone(c.parsed.y).label } }
+    },
+    scales: {
+      x: { ticks: { color: '#8FA886', font: { size: 10 }, maxTicksLimit: 8 }, grid: { color: 'rgba(107,140,96,.25)' }, border: { display: false } },
+      y: { min: 0, max: 160, ticks: { color: '#8FA886', font: { size: 10 }, callback: v => v + ' ppm', stepSize: 50 }, grid: { color: 'rgba(107,140,96,.25)' }, border: { display: false } }
+    }
+  },
+  plugins: [{
+    id: 'zones',
+    beforeDraw(ch) {
+      const {ctx, chartArea:{top,bottom,left,right}, scales:{y}} = ch;
+      ctx.save();
+      [{from:0,to:50,c:'rgba(90,173,78,.1)'},{from:50,to:100,c:'rgba(200,148,58,.1)'},{from:100,to:160,c:'rgba(196,92,92,.1)'}].forEach(z => {
+        ctx.fillStyle = z.c;
+        ctx.fillRect(left, y.getPixelForValue(z.to), right-left, y.getPixelForValue(z.from)-y.getPixelForValue(z.to));
+      });
+      ctx.restore();
+    }
+  }]
+});
+
+async function updateLive() {
+  let ppm, temp, hum;
+  try {
+    const res = await fetch(FB_URL);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    ppm  = Math.round(parseFloat(data.ppm)  || 0);
+    temp = parseFloat(data.temp || 28.5).toFixed(1);
+    hum  = Math.round(parseFloat(data.hum)  || 60);
+  } catch(e) {
+    console.warn('Firebase error:', e);
+    showToast('⚠️ Gagal ambil data Firebase', '#c8943a');
+    return;
+  }
+  const adc = Math.round(ppm * 4095 / 200);
+  const volt = (adc * 3.3 / 4095).toFixed(2);
+  const z = getZone(ppm);
+
+  if (ppm > maxToday) maxToday = ppm;
+
+  /* Big card */
+  document.getElementById('livePpm').innerHTML = ppm + ' <span class="mhc-unit">ppm</span>';
+  document.getElementById('livePpm').style.color = z.chipColor;
+  const hc = document.getElementById('heroCard');
+  hc.style.background = z.heroBg; hc.style.border = z.heroBorder;
+  const chip = document.getElementById('liveChip');
+  chip.textContent = z.chip; chip.style.background = z.chipBg; chip.style.color = z.chipColor;
+  document.getElementById('needlePin').style.left = needlePct(ppm) + '%';
+
+  /* Mini cards */
+  document.getElementById('mcTemp').innerHTML = temp + ' <small style="font-size:12px;font-weight:400;color:var(--muted);">°C</small>';
+  document.getElementById('mcTempNote').textContent = temp < 15 ? 'Dingin' : temp < 30 ? 'Normal' : 'Panas';
+  document.getElementById('mcHum').innerHTML = hum + ' <small style="font-size:12px;font-weight:400;color:var(--muted);">%</small>';
+  document.getElementById('mcHumNote').textContent = hum < 35 ? 'Kering' : hum < 65 ? 'Ideal' : 'Lembab';
+  document.getElementById('mcMax').innerHTML = maxToday + ' <small style="font-size:12px;font-weight:400;color:var(--muted);">ppm</small>';
+  document.getElementById('mcMaxNote').textContent = getZone(maxToday).label;
+  document.getElementById('mcAdc').textContent = adc;
+  document.getElementById('mcVolt').textContent = volt + ' V';
+
+  /* Alerts */
+  document.getElementById('abDanger').className = 'alert-banner ab-danger' + (ppm > WARN ? ' show' : '');
+  document.getElementById('abWarn').className = 'alert-banner ab-warn' + (ppm > SAFE && ppm <= WARN ? ' show' : '');
+
+  /* Navbar */
+  const ns = document.getElementById('navStatus');
+  ns.style.background = z.navBg; ns.style.borderColor = z.navDot;
+  document.getElementById('navStatusText').textContent = z.label;
+  document.getElementById('navStatusText').style.color = z.navText;
+  document.getElementById('navDot').style.background = z.navDot;
+  document.getElementById('navIcon').style.background = z.iconBg;
+
+  /* Hero stats */
+  document.getElementById('heroStatPpm').textContent = ppm + ' ppm';
+  document.getElementById('heroStatStatus').textContent = z.label;
+  document.getElementById('heroStatCount').textContent = records.length;
+
+  /* Ticker */
+  ['t1','t1b'].forEach(id => document.getElementById(id).textContent = ppm + ' ppm');
+  ['t2','t2b'].forEach(id => document.getElementById(id).textContent = z.label);
+  ['t3','t3b'].forEach(id => document.getElementById(id).textContent = temp + ' °C');
+  ['t4','t4b'].forEach(id => document.getElementById(id).textContent = hum + ' %');
+  ['t5','t5b'].forEach(id => document.getElementById(id).textContent = maxToday + ' ppm');
+  ['t6','t6b'].forEach(id => document.getElementById(id).textContent = records.length);
+
+  /* Chart */
+  const now = new Date();
+  const lbl = now.getMinutes() + ':' + String(now.getSeconds()).padStart(2,'0');
+  ppmHist.push(ppm); ppmHist.shift();
+  timeLabels.push(lbl); timeLabels.shift();
+  trendChart.data.labels = [...timeLabels];
+  trendChart.data.datasets[0].data = [...ppmHist];
+  trendChart.update('none');
+}
+
+updateLive();
+setInterval(updateLive, 5000);
+
+/* ── FORM PREVIEW ── */
+function updatePreview() {
+  const ppm = parseInt(document.getElementById('slPpm').value);
+  const temp = document.getElementById('slTemp').value;
+  const hum = document.getElementById('slHum').value;
+  const z = getZone(ppm);
+
+  document.getElementById('svPpm').textContent = ppm + ' ppm';
+  document.getElementById('svTemp').textContent = temp + ' °C';
+  document.getElementById('svHum').textContent = hum + ' %';
+
+  document.getElementById('pvPpm').textContent = ppm + ' ppm';
+  document.getElementById('pvPpm').style.color = z.chipColor;
+  const ch = document.getElementById('pvChip');
+  ch.textContent = z.chip; ch.style.background = z.chipBg; ch.style.color = z.chipColor;
+  document.getElementById('pvTemp').textContent = temp + ' °C';
+  document.getElementById('pvHum').textContent = hum + ' %';
+  document.getElementById('pvLokasi').textContent = document.getElementById('fLokasi').value || '—';
+  document.getElementById('pvTanggal').textContent = document.getElementById('fTanggal').value || '—';
+  document.getElementById('pvWaktu').textContent = document.getElementById('fWaktu').value || '—';
+}
+
+['slPpm','slTemp','slHum','fLokasi','fTanggal','fWaktu'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updatePreview);
+});
+
+/* ── DEFAULT TANGGAL & WAKTU ── */
+const now = new Date();
+document.getElementById('fTanggal').value = now.toISOString().split('T')[0];
+document.getElementById('fWaktu').value = now.toTimeString().slice(0,5);
+updatePreview();
+
+/* ── SUBMIT ── */
+function submitData() {
+  const lokasi = document.getElementById('fLokasi').value.trim();
+  if (!lokasi) { showToast('Lokasi wajib diisi!', '#c45c5c'); return; }
+  const ppm = parseInt(document.getElementById('slPpm').value);
+  const temp = parseFloat(document.getElementById('slTemp').value);
+  const hum = parseInt(document.getElementById('slHum').value);
+  const tgl = document.getElementById('fTanggal').value;
+  const wkt = document.getElementById('fWaktu').value;
+  const z = getZone(ppm);
+
+  const record = { id: Date.now(), lokasi, tanggal: tgl, waktu: wkt, ppm, temp, hum, status: z.label };
+  records.unshift(record);
+  saveData();
+  renderTable();
+  renderStats();
+  showToast('✅ Data tersimpan: ' + lokasi + ' — ' + ppm + ' ppm', '#5aad4e');
+  document.getElementById('fLokasi').value = '';
+  updatePreview();
+}
+
+function saveData() {
+  localStorage.setItem('enviroair_data', JSON.stringify(records));
+}
+
+/* ── TABLE ── */
+function filterTable(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+function renderTable() {
+  const body = document.getElementById('tableBody');
+  const filtered = activeFilter === 'all' ? records : records.filter(r => r.status === activeFilter);
+
+  if (filtered.length === 0) {
+    body.innerHTML = `<tr><td colspan="9"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 17H7A5 5 0 017 7h2M15 7h2a5 5 0 010 10h-2M9 12h6"/></svg><p>Belum ada data${activeFilter !== 'all' ? ' dengan status ' + activeFilter : ''}. <a href="#input-data" style="color:var(--navy3);">Tambahkan →</a></p></div></td></tr>`;
+    return;
+  }
+
+  body.innerHTML = filtered.map((r, i) => {
+    const z = getZone(r.ppm);
+    return `<tr>
+      <td>${i + 1}</td>
+      <td><strong>${escHtml(r.lokasi)}</strong></td>
+      <td>${r.tanggal}</td>
+      <td>${r.waktu}</td>
+      <td class="td-ppm" style="color:${z.chipColor}">${r.ppm} ppm</td>
+      <td>${r.temp} °C</td>
+      <td>${r.hum} %</td>
+      <td><span class="badge ${z.badge}">${z.label}</span></td>
+      <td><button class="btn-del" onclick="confirmDelete(${r.id}, '${escHtml(r.lokasi)}')">Hapus</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderStats() {
+  document.getElementById('stTotal').textContent = records.length;
+  document.getElementById('stSafe').textContent = records.filter(r => r.ppm <= SAFE).length;
+  document.getElementById('stWarn').textContent = records.filter(r => r.ppm > SAFE && r.ppm <= WARN).length;
+  document.getElementById('stDanger').textContent = records.filter(r => r.ppm > WARN).length;
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ── DELETE ── */
+function confirmDelete(id, lokasi) {
+  deleteId = id;
+  document.getElementById('modalLokasi').textContent = lokasi;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+document.getElementById('btnConfirmDel').onclick = function() {
+  records = records.filter(r => r.id !== deleteId);
+  saveData(); renderTable(); renderStats(); closeModal();
+  showToast('🗑️ Data berhasil dihapus', '#c8943a');
+};
+
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+/* ── EXPORT CSV ── */
+function exportCSV() {
+  if (!records.length) { showToast('Belum ada data untuk diekspor!', '#c45c5c'); return; }
+  const header = 'No,Lokasi,Tanggal,Waktu,Kadar Gas (ppm),Suhu (°C),Kelembaban (%),Status\n';
+  const rows = records.map((r,i) => `${i+1},"${r.lokasi}",${r.tanggal},${r.waktu},${r.ppm},${r.temp},${r.hum},${r.status}`).join('\n');
+  const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'EnviroAir_Data_' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('📥 Data diekspor sebagai CSV', '#8FA886');
+}
+
+/* ── TOAST ── */
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  document.getElementById('toastDot').style.background = color || '#5aad4e';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* ── INIT ── */
+renderTable();
+renderStats();
+</script>
+</body>
+</html>
